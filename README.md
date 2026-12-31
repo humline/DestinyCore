@@ -67,6 +67,47 @@ DestinyCore depends on modern development tools and libraries:
 
 ---
 
+## Docker
+
+Docker Engine and the Docker Compose plugin are required. The images build both
+servers inside Docker; `BUILD_JOBS` controls build parallelism (default: 2).
+
+1. Create a `.env` file in the repository root with strong, unique passwords.
+   `MYSQL_PASSWORD` must contain only ASCII letters and digits.
+   ```dotenv
+   MYSQL_ROOT_PASSWORD=replace-with-a-strong-root-password
+   MYSQL_PASSWORD=replaceWithAStrongAlphanumericPassword
+   ```
+2. Run `sh build-containers.sh`. On first initialization MySQL creates the
+   five empty databases and a `destiny` user; its data persists in the
+   `mysql-data` volume. Changing passwords in `.env` later does not change
+   existing MySQL accounts.
+3. Download and extract the RAR archive from the
+   [upstream DB 735.02 release](https://github.com/slash0x/DestinyCore/releases/tag/DB735.02),
+   then run `sh import-database.sh /path/to/extracted`. It imports the base
+   schemas, the world and hotfix dumps, and `sql/updates` into empty
+   databases. Automatic SQL updates are disabled in the containers, so apply
+   any later updates yourself. The files in `sql/base/dev` are not production
+   databases.
+4. Put extracted 7.3.5 client data (including `dbc`, `maps`, `vmaps` and
+   `mmaps`) in `./data` (or set `DATA_DIR` in `.env` to its host path),
+   configure the realm addresses in the auth database, then start both
+   servers with `docker compose up -d`. The world data directory is mounted
+   read-only. Ports 1119, 8081, 8085 and 8086 are published.
+
+The default server configurations are used with container database addresses,
+disabled database updates and world console, and `/data` as the world data
+directory. To customize other settings, mount your own configuration file at
+`/config/bnetserver.conf` or `/config/worldserver.conf` using a Compose
+override. Start from the corresponding `.conf.dist` file so that all
+container-specific settings are present; those settings always take precedence.
+Set the Battle.net REST addresses for your clients and provide appropriate
+certificates before exposing the service. The included certificates are for
+development only. Stop the stack with `docker compose down`; the database
+volume is retained.
+
+---
+
 ## 🤝 Contributing
 
 We welcome all contributions!  

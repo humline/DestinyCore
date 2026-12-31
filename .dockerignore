@@ -1,0 +1,9 @@
+.git
+.env
+build*
+cmake-build-*
+sql
+data
+.github
+.idea
+.vscode
