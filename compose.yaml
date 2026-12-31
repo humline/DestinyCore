@@ -1,0 +1,57 @@
+services:
+  mysql:
+    image: mysql:8.0
+    # The DB dumps come from Windows and use lowercase table names.
+    # Only takes effect when the data volume is first initialized.
+    command: --lower-case-table-names=1
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}
+      MYSQL_DATABASE: auth
+      MYSQL_USER: destiny
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./docker/mysql-init.sql:/docker-entrypoint-initdb.d/01-databases.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+  bnetserver:
+    image: destinycore-bnetserver:local
+    build:
+      context: .
+      target: bnetserver
+      args:
+        BUILD_JOBS: ${BUILD_JOBS:-2}
+    environment:
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}
+    depends_on:
+      mysql:
+        condition: service_healthy
+    ports:
+      - "1119:1119"
+      - "8081:8081"
+
+  worldserver:
+    image: destinycore-worldserver:local
+    build:
+      context: .
+      target: worldserver
+      args:
+        BUILD_JOBS: ${BUILD_JOBS:-2}
+    environment:
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}
+    depends_on:
+      mysql:
+        condition: service_healthy
+    volumes:
+      - ${DATA_DIR:-./data}:/data:ro
+    ports:
+      - "8085:8085"
+      - "8086:8086"
+
+volumes:
+  mysql-data:
